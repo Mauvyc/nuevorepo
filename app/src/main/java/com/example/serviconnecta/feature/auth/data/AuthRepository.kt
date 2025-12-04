@@ -19,4 +19,8 @@ interface AuthRepository {
     suspend fun requestPhoneVerification(phoneNumber: String)
 
     suspend fun confirmPhoneVerification(phoneNumber: String, code: String)
+
+    interface AuthRepository {
+        suspend fun changePassword(currentPassword: String, newPassword: String)
+    }
 }

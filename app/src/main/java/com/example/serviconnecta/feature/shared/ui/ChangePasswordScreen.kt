@@ -1,29 +1,51 @@
 package com.example.serviconnecta.feature.shared.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangePasswordScreen(
+    viewModel: ChangePasswordViewModel,
     onNavigateBack: () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var successMessage by remember { mutableStateOf<String?>(null) }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    val isLoading = viewModel.isLoading
+    val backendError = viewModel.errorMessage
+    val successMessage = viewModel.successMessage
+
+    val context = LocalContext.current
+
+    // Mostrar Toast en error del backend
+    LaunchedEffect(backendError) {
+        backendError?.let {
+            localError = it
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Mostrar Toast en éxito y volver atrás
+    LaunchedEffect(successMessage) {
+        successMessage?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            delay(1500)
+            viewModel.clearMessages()
+            onNavigateBack()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -35,15 +57,6 @@ fun ChangePasswordScreen(
                     }
                 }
             )
-        },
-        snackbarHost = {
-            successMessage?.let {
-                Snackbar(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(it)
-                }
-            }
         }
     ) { padding ->
         Column(
@@ -62,48 +75,46 @@ fun ChangePasswordScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
             OutlinedTextField(
                 value = currentPassword,
                 onValueChange = {
                     currentPassword = it
-                    errorMessage = null
+                    localError = null
                 },
                 label = { Text("Contraseña actual") },
                 placeholder = { Text("Ingresa tu contraseña actual") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
-                isError = errorMessage != null
+                isError = localError != null
             )
 
             OutlinedTextField(
                 value = newPassword,
                 onValueChange = {
                     newPassword = it
-                    errorMessage = null
+                    localError = null
                 },
                 label = { Text("Nueva contraseña") },
                 placeholder = { Text("Mínimo 6 caracteres") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
-                isError = errorMessage != null
+                isError = localError != null
             )
 
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = {
                     confirmPassword = it
-                    errorMessage = null
+                    localError = null
                 },
                 label = { Text("Confirmar nueva contraseña") },
                 placeholder = { Text("Repite tu nueva contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
-                isError = errorMessage != null
+                isError = localError != null
             )
 
-            errorMessage?.let {
+            localError?.let {
                 Text(
                     it,
                     color = MaterialTheme.colorScheme.error,
@@ -117,36 +128,36 @@ fun ChangePasswordScreen(
                 onClick = {
                     when {
                         currentPassword.isBlank() -> {
-                            errorMessage = "Ingresa tu contraseña actual"
+                            localError = "Ingresa tu contraseña actual"
                         }
                         newPassword.isBlank() -> {
-                            errorMessage = "Ingresa tu nueva contraseña"
+                            localError = "Ingresa tu nueva contraseña"
                         }
                         newPassword.length < 6 -> {
-                            errorMessage = "La contraseña debe tener al menos 6 caracteres"
+                            localError = "La contraseña debe tener al menos 6 caracteres"
                         }
                         newPassword != confirmPassword -> {
-                            errorMessage = "Las contraseñas no coinciden"
+                            localError = "Las contraseñas no coinciden"
                         }
                         currentPassword == newPassword -> {
-                            errorMessage = "La nueva contraseña debe ser diferente a la actual"
+                            localError = "La nueva contraseña debe ser diferente a la actual"
                         }
                         else -> {
-                            // Aquí iría la lógica para cambiar la contraseña
-                            successMessage = "Contraseña actualizada exitosamente"
-                            currentPassword = ""
-                            newPassword = ""
-                            confirmPassword = ""
-                            // Navegar de vuelta después de 1.5 segundos
-                            coroutineScope.launch {
-                                kotlinx.coroutines.delay(1500)
-                                onNavigateBack()
-                            }
+                            viewModel.changePassword(currentPassword, newPassword)
                         }
                     }
                 },
+                enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .padding(end = 8.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
                 Text("Actualizar Contraseña")
             }
 
@@ -155,14 +166,6 @@ fun ChangePasswordScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Cancelar")
-            }
-        }
-
-        // Mostrar mensaje de éxito temporalmente
-        successMessage?.let {
-            LaunchedEffect(it) {
-                kotlinx.coroutines.delay(3000)
-                successMessage = null
             }
         }
     }

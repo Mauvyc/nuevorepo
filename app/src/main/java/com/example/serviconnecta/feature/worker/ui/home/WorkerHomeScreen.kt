@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.serviconnecta.core.ui.components.RatingBar
 import com.example.serviconnecta.core.utils.FormatUtils
+import com.example.serviconnecta.feature.worker.data.WorkerRepository
 import com.example.serviconnecta.ui.theme.ServiBlue
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,17 +28,25 @@ fun WorkerHomeScreen(
     onNavigateToRequests: () -> Unit,
     onNavigateToSchedule: () -> Unit = {},
     onNavigateToProfile: () -> Unit,
-    viewModel: WorkerHomeViewModel = viewModel()
+    workerRepository: WorkerRepository
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val workerHomeViewModel: WorkerHomeViewModel = viewModel(
+        factory = WorkerHomeViewModelFactory(repository = workerRepository)
+    )
+
+    val uiState by workerHomeViewModel.uiState.collectAsState()
     val userName by userPreferences.fullNameFlow.collectAsState(initial = "Usuario")
+
+    LaunchedEffect(Unit) {
+        workerHomeViewModel.loadData()
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Hello,", style = MaterialTheme.typography.bodySmall)
+                        Text("Hola,", style = MaterialTheme.typography.bodySmall)
                         Text(userName ?: "Usuario", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -65,6 +75,7 @@ fun WorkerHomeScreen(
             }
         }
     ) { padding ->
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -73,7 +84,8 @@ fun WorkerHomeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                uiState.nextRequest?.let { request ->
+                if (uiState.nextReservation != null && uiState.nextReservation!!.exists) {
+                    val nextReservation = uiState.nextReservation
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = ServiBlue)
@@ -85,17 +97,8 @@ fun WorkerHomeScreen(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Column {
-                                    Text(
-                                        request.clientName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        request.serviceName,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White.copy(alpha = 0.9f)
-                                    )
+                                    Text(nextReservation?.clientName ?: "", style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(nextReservation?.serviceTitle ?: "", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
                                 }
                                 IconButton(onClick = onNavigateToRequests) {
                                     Icon(Icons.Default.ArrowForward, null, tint = Color.White)
@@ -105,14 +108,16 @@ fun WorkerHomeScreen(
                             Row {
                                 Icon(Icons.Default.DateRange, null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(request.date, color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                Text(nextReservation?.scheduledDate ?: "", color = Color.White, style = MaterialTheme.typography.bodySmall)
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Icon(Icons.Default.AccessTime, null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(request.time, color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                Text("${nextReservation?.timeRange?.start} - ${nextReservation?.timeRange?.end}", color = Color.White, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
+                } else {
+                    Text("No tienes solicitudes próximas.", style = MaterialTheme.typography.bodyMedium, color = Color.Gray, modifier = Modifier.padding(16.dp))
                 }
             }
 
@@ -192,9 +197,9 @@ fun WorkerHomeScreen(
                         Text("Promedio de puntuación basado en las reseñas de los clientes.")
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RatingBar(rating = uiState.averageRating, starSize = 24)
+                            RatingBar(rating = uiState.ratingSummary?.averageRating ?: 0.0, starSize = 24)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(FormatUtils.formatRating(uiState.averageRating), style = MaterialTheme.typography.titleLarge)
+                            Text(FormatUtils.formatRating(uiState.ratingSummary?.averageRating ?: 0.0), style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }

@@ -6,10 +6,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.example.serviconnecta.core.network.RetrofitProvider
 import com.example.serviconnecta.feature.shared.ui.ChangePasswordScreen
+import com.example.serviconnecta.feature.shared.ui.ChangePasswordViewModel
 import com.example.serviconnecta.feature.shared.ui.EditProfileScreen
+import com.example.serviconnecta.feature.shared.ui.EditProfileViewModel
 import com.example.serviconnecta.feature.shared.ui.PrivacyPolicyScreen
 import com.example.serviconnecta.feature.shared.ui.TermsScreen
+import com.example.serviconnecta.feature.worker.data.WorkerRepository
+import com.example.serviconnecta.feature.worker.data.WorkerRepositoryImpl
+import com.example.serviconnecta.feature.worker.data.remote.WorkerApiService
 import com.example.serviconnecta.feature.worker.ui.areas.MyAreasScreen
 import com.example.serviconnecta.feature.worker.ui.home.WorkerHomeScreen
 import com.example.serviconnecta.feature.worker.ui.profile.WorkerProfileScreen
@@ -24,6 +30,9 @@ import com.example.serviconnecta.feature.worker.ui.services.WorkerServicesScreen
 fun WorkerNavGraph(
     navController: NavHostController,
     userPreferences: com.example.serviconnecta.core.datastore.UserPreferences,
+    viewModel: EditProfileViewModel,
+    changePasswordViewModel: ChangePasswordViewModel,
+    workerRepository: WorkerRepository,
     onLogout: () -> Unit
 ) {
     NavHost(
@@ -44,7 +53,8 @@ fun WorkerNavGraph(
                 },
                 onNavigateToProfile = {
                     navController.navigate(AppDestination.WorkerProfile.route)
-                }
+                },
+                workerRepository = workerRepository
             )
         }
 
@@ -133,12 +143,14 @@ fun WorkerNavGraph(
         composable(AppDestination.WorkerEditProfile.route) {
             EditProfileScreen(
                 userPreferences = userPreferences,
+                viewModel = viewModel,        // 👈 ahora SÍ existe
                 onNavigateBack = { navController.navigateUp() }
             )
         }
 
         composable(AppDestination.WorkerChangePassword.route) {
             ChangePasswordScreen(
+                viewModel = changePasswordViewModel,
                 onNavigateBack = { navController.navigateUp() }
             )
         }

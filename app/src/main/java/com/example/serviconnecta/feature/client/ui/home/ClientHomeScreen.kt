@@ -24,6 +24,9 @@ import com.example.serviconnecta.core.utils.FormatUtils
 import com.example.serviconnecta.feature.client.domain.model.Category
 import com.example.serviconnecta.feature.client.domain.model.Provider
 import com.example.serviconnecta.feature.client.domain.model.ServiceItem
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,9 +39,16 @@ fun ClientHomeScreen(
     onNavigateToProfile: () -> Unit,
     onNavigateToProvider: (String) -> Unit = {},
     onNavigateToLocations: () -> Unit = {},
-    viewModel: ClientHomeViewModel = viewModel()
+    viewModel: ClientHomeViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadHome(
+            latitude = -12.0464,
+            longitude = -77.0428
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -48,13 +58,22 @@ fun ClientHomeScreen(
                         modifier = Modifier.clickable { onNavigateToLocations() }
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocationOn, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Default.LocationOn,
+                                null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Ubicación de servicio", style = MaterialTheme.typography.bodySmall)
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(Icons.Default.ArrowDropDown, null, modifier = Modifier.size(16.dp))
                         }
-                        Text(uiState.deliveryAddress, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            uiState.deliveryAddress,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 },
                 actions = {
@@ -87,77 +106,112 @@ fun ClientHomeScreen(
             }
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = "",
-                    onValueChange = {},
-                    placeholder = { Text("¿Que quieres buscar ?") },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                    trailingIcon = { Icon(Icons.Default.FilterList, null) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigateToSearch() },
-                    enabled = false,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        disabledBorderColor = MaterialTheme.colorScheme.outline,
-                        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
-            }
 
-            item {
-                Text("Categorias", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(uiState.categories) { category ->
-                        CategoryCard(category, onClick = { onNavigateToCategory(category.slug) })
-                    }
+        // 👇 AQUÍ METEMOS LA PANTALLA DE CARGA
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),   // <-- respeta topBar y bottomBar
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Cargando servicios...", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Mejores Servicios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    TextButton(onClick = onNavigateToServicesList) {
-                        Text("Ver más")
-                    }
-                }
-            }
-
-            items(uiState.bestServices) { service ->
-                ServiceCard(service, onClick = { onNavigateToServiceDetail(service.id) })
-            }
-
-            item {
-                Text("Trabajadores Destacados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    uiState.featuredWorkers.forEach { worker ->
-                        WorkerCard(
-                            worker = worker,
-                            onClick = { onNavigateToProvider(worker.id) },
-                            modifier = Modifier.weight(1f)
+        } else {
+            // 👇 Tu contenido normal, igual que antes
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = "",
+                        onValueChange = {},
+                        placeholder = { Text("¿Que quieres buscar ?") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = { Icon(Icons.Default.FilterList, null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onNavigateToSearch() },
+                        enabled = false,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            disabledBorderColor = MaterialTheme.colorScheme.outline,
+                            disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    )
+                }
+
+                item {
+                    Text(
+                        "Categorias",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(uiState.categories) { category ->
+                            CategoryCard(
+                                category = category,
+                                onClick = { onNavigateToCategory(category.id) }
+                            )
+                        }
                     }
                 }
-            }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Mejores Servicios",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        TextButton(onClick = onNavigateToServicesList) {
+                            Text("Ver más")
+                        }
+                    }
+                }
+
+                items(uiState.bestServices) { service ->
+                    ServiceCard(service, onClick = {
+                        onNavigateToServiceDetail(service.id)
+                    })
+                }
+
+                item {
+                    Text(
+                        "Trabajadores Destacados",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        uiState.featuredWorkers.forEach { worker ->
+                            WorkerCard(
+                                worker = worker,
+                                onClick = { onNavigateToProvider(worker.id) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(16.dp)) }
+            }
         }
     }
 }
@@ -176,13 +230,25 @@ private fun CategoryCard(category: Category, onClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            val normalizedName = category.name
+                .lowercase()
+                .replace("á", "a")
+                .replace("é", "e")
+                .replace("í", "i")
+                .replace("ó", "o")
+                .replace("ú", "u")
+
+            val icon = when (normalizedName) {
+                "gasfiteria" -> Icons.Default.Build
+                "electricidad" -> Icons.Default.Bolt
+                "limpieza" -> Icons.Default.CleaningServices
+                "albanileria" -> Icons.Default.Construction
+                else -> Icons.Default.Construction
+            }
+
             Icon(
-                when(category.slug) {
-                    "gasfiteria" -> Icons.Default.Build
-                    "electricidad" -> Icons.Default.Bolt
-                    else -> Icons.Default.Construction
-                },
-                null,
+                icon,
+                contentDescription = null,
                 modifier = Modifier.size(32.dp),
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -191,6 +257,7 @@ private fun CategoryCard(category: Category, onClick: () -> Unit) {
         }
     }
 }
+
 
 @Composable
 private fun ServiceCard(service: ServiceItem, onClick: () -> Unit) {
@@ -203,9 +270,23 @@ private fun ServiceCard(service: ServiceItem, onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(80.dp)
-                    .background(Color.LightGray, RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.LightGray)
             ) {
-                Icon(Icons.Default.Image, null, modifier = Modifier.align(Alignment.Center))
+                if (service.imageUrl != null) {
+                    AsyncImage(
+                        model = service.imageUrl,
+                        contentDescription = service.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Image,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -231,7 +312,11 @@ private fun ServiceCard(service: ServiceItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun WorkerCard(worker: Provider, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun WorkerCard(
+    worker: Provider,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
         modifier = modifier.clickable { onClick() }
     ) {
@@ -245,11 +330,38 @@ private fun WorkerCard(worker: Provider, onClick: () -> Unit, modifier: Modifier
                     .clip(CircleShape)
                     .background(Color.LightGray)
             ) {
-                Icon(Icons.Default.Person, null, modifier = Modifier.align(Alignment.Center))
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                // Si luego agregas Coil:
+                // AsyncImage(model = worker.photo, contentDescription = null, modifier = Modifier.fillMaxSize())
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(worker.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-            Text(worker.specialty, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            Text(
+                worker.name,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                worker.specialty,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                RatingBar(rating = worker.rating, starSize = 14)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "${FormatUtils.formatRating(worker.rating)} (${worker.reviewCount})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+            }
         }
     }
 }

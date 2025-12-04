@@ -6,11 +6,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.serviconnecta.feature.client.ui.booking.BookingSummaryScreen
-import com.example.serviconnecta.feature.client.ui.booking.PaymentMethodScreen
-import com.example.serviconnecta.feature.client.ui.booking.SelectDateTimeScreen
+import com.example.serviconnecta.feature.client.ui.services.PaymentMethodScreen
 import com.example.serviconnecta.feature.client.ui.home.ClientHomeScreen
+import com.example.serviconnecta.feature.client.ui.home.ClientHomeViewModel
 import com.example.serviconnecta.feature.client.ui.locations.ClientLocationsScreen
+import com.example.serviconnecta.feature.client.ui.locations.ClientLocationsViewModel
 import com.example.serviconnecta.feature.client.ui.profile.ClientProfileScreen
 import com.example.serviconnecta.feature.client.ui.reservations.MyReservationsScreen
 import com.example.serviconnecta.feature.client.ui.services.ServiceDetailScreen
@@ -18,16 +18,30 @@ import com.example.serviconnecta.feature.client.ui.services.ServicesByCategorySc
 import com.example.serviconnecta.feature.client.ui.services.AllServicesScreen
 import com.example.serviconnecta.feature.client.ui.review.WriteReviewScreen
 import com.example.serviconnecta.feature.client.ui.provider.ProviderDetailScreen
+import com.example.serviconnecta.feature.client.ui.reservations.ReservationsViewModel
 import com.example.serviconnecta.feature.client.ui.search.SearchScreen
+import com.example.serviconnecta.feature.client.ui.services.BookingSummaryScreen
+import com.example.serviconnecta.feature.client.ui.services.BookingViewModel
+import com.example.serviconnecta.feature.client.ui.services.SelectDateTimeScreen
 import com.example.serviconnecta.feature.shared.ui.ChangePasswordScreen
+import com.example.serviconnecta.feature.shared.ui.ChangePasswordViewModel
 import com.example.serviconnecta.feature.shared.ui.EditProfileScreen
+import com.example.serviconnecta.feature.shared.ui.EditProfileViewModel
 import com.example.serviconnecta.feature.shared.ui.PrivacyPolicyScreen
 import com.example.serviconnecta.feature.shared.ui.TermsScreen
+import com.example.serviconnecta.feature.client.ui.services.ServicesByCategoryViewModel
 
 @Composable
 fun ClientNavGraph(
     navController: NavHostController,
     userPreferences: com.example.serviconnecta.core.datastore.UserPreferences,
+    editProfileViewModel: EditProfileViewModel,
+    changePasswordViewModel: ChangePasswordViewModel,
+    servicesByCategoryViewModel: ServicesByCategoryViewModel,
+    clientHomeViewModel: ClientHomeViewModel,
+    bookingViewModel: BookingViewModel,
+    reservationsViewModel: ReservationsViewModel,
+    clientLocationsViewModel: ClientLocationsViewModel,
     onLogout: () -> Unit
 ) {
     NavHost(
@@ -39,8 +53,12 @@ fun ClientNavGraph(
                 onNavigateToSearch = {
                     navController.navigate(AppDestination.ClientSearch.route)
                 },
-                onNavigateToCategory = { category ->
-                    navController.navigate(AppDestination.ClientServicesByCategory.createRoute(category))
+                onNavigateToCategory = { categoryId ->
+                    navController.navigate(
+                        AppDestination.ClientServicesByCategory.createRoute(
+                            categoryId
+                        )
+                    )
                 },
                 onNavigateToServicesList = {
                     navController.navigate(AppDestination.ClientServicesList.route)
@@ -59,7 +77,8 @@ fun ClientNavGraph(
                 },
                 onNavigateToLocations = {
                     navController.navigate(AppDestination.ClientLocations.route)
-                }
+                },
+                viewModel = clientHomeViewModel
             )
         }
 
@@ -88,15 +107,17 @@ fun ClientNavGraph(
             route = AppDestination.ClientServicesByCategory.route,
             arguments = listOf(navArgument("category") { type = NavType.StringType })
         ) { backStackEntry ->
-            val category = backStackEntry.arguments?.getString("category") ?: return@composable
+            val categoryId = backStackEntry.arguments?.getString("category") ?: return@composable
             ServicesByCategoryScreen(
-                category = category,
+                category = categoryId,
                 onNavigateBack = { navController.navigateUp() },
                 onNavigateToServiceDetail = { serviceId ->
                     navController.navigate(AppDestination.ClientServiceDetail.createRoute(serviceId))
-                }
+                },
+                viewModel = servicesByCategoryViewModel
             )
         }
+
 
         composable(
             route = AppDestination.ClientProviderDetail.route,
@@ -108,7 +129,8 @@ fun ClientNavGraph(
                 onNavigateBack = { navController.navigateUp() },
                 onNavigateToServiceDetail = { serviceId ->
                     navController.navigate(AppDestination.ClientServiceDetail.createRoute(serviceId))
-                }
+                },
+                clientHomeViewModel = clientHomeViewModel
             )
         }
 
@@ -122,7 +144,8 @@ fun ClientNavGraph(
                 onNavigateBack = { navController.navigateUp() },
                 onNavigateToBooking = { sid ->
                     navController.navigate(AppDestination.ClientBookingSummary.createRoute(sid))
-                }
+                },
+                viewModel = bookingViewModel
             )
         }
 
@@ -131,12 +154,19 @@ fun ClientNavGraph(
             arguments = listOf(navArgument("serviceId") { type = NavType.StringType })
         ) { backStackEntry ->
             val serviceId = backStackEntry.arguments?.getString("serviceId") ?: return@composable
+
             BookingSummaryScreen(
                 serviceId = serviceId,
                 onNavigateBack = { navController.navigateUp() },
+                onNavigateToSelectLocation = {
+                    navController.navigate(AppDestination.ClientSelectLocation.route)
+                },
                 onNavigateToDateTime = { sid ->
-                    navController.navigate(AppDestination.ClientSelectDateTime.createRoute(sid))
-                }
+                    navController.navigate(
+                        AppDestination.ClientSelectDateTime.createRoute(sid)
+                    )
+                },
+                viewModel = bookingViewModel
             )
         }
 
@@ -145,12 +175,21 @@ fun ClientNavGraph(
             arguments = listOf(navArgument("serviceId") { type = NavType.StringType })
         ) { backStackEntry ->
             val serviceId = backStackEntry.arguments?.getString("serviceId") ?: return@composable
+
             SelectDateTimeScreen(
                 serviceId = serviceId,
                 onNavigateBack = { navController.navigateUp() },
-                onNavigateToPayment = { sid, date, time, locationId ->
-                    navController.navigate(AppDestination.ClientPaymentMethod.createRoute(sid, date, time, locationId))
-                }
+                onNavigateToPayment = { sid, date, timeRange, locationId ->
+                    navController.navigate(
+                        AppDestination.ClientPaymentMethod.createRoute(
+                            sid,
+                            date,
+                            timeRange,
+                            locationId
+                        )
+                    )
+                },
+                viewModel = bookingViewModel
             )
         }
 
@@ -159,26 +198,27 @@ fun ClientNavGraph(
             arguments = listOf(
                 navArgument("serviceId") { type = NavType.StringType },
                 navArgument("date") { type = NavType.StringType },
-                navArgument("time") { type = NavType.StringType },
+                navArgument("timeRange") { type = NavType.StringType },
                 navArgument("locationId") { type = NavType.StringType }
             )
         ) { backStackEntry ->
             val serviceId = backStackEntry.arguments?.getString("serviceId") ?: return@composable
             val date = backStackEntry.arguments?.getString("date") ?: return@composable
-            val time = backStackEntry.arguments?.getString("time") ?: return@composable
+            val timeRange = backStackEntry.arguments?.getString("timeRange") ?: return@composable
             val locationId = backStackEntry.arguments?.getString("locationId") ?: return@composable
 
             PaymentMethodScreen(
                 serviceId = serviceId,
                 date = date,
-                time = time,
+                timeRange = timeRange,
                 locationId = locationId,
                 onNavigateBack = { navController.navigateUp() },
                 onPaymentSuccess = {
                     navController.navigate(AppDestination.ClientReservations.route) {
                         popUpTo(AppDestination.ClientHome.route)
                     }
-                }
+                },
+                viewModel = bookingViewModel
             )
         }
 
@@ -194,7 +234,8 @@ fun ClientNavGraph(
                 },
                 onNavigateToReview = { bookingId ->
                     navController.navigate(AppDestination.ClientWriteReview.createRoute(bookingId))
-                }
+                },
+                viewModel = reservationsViewModel
             )
         }
 
@@ -245,17 +286,39 @@ fun ClientNavGraph(
         composable(AppDestination.ClientEditProfile.route) {
             EditProfileScreen(
                 userPreferences = userPreferences,
+                viewModel = editProfileViewModel,
                 onNavigateBack = { navController.navigateUp() }
             )
         }
 
         composable(AppDestination.ClientChangePassword.route) {
-            ChangePasswordScreen(onNavigateBack = { navController.navigateUp() })
+            ChangePasswordScreen(
+                viewModel = changePasswordViewModel,
+                onNavigateBack = { navController.navigateUp() }
+            )
+        }
+
+        composable(AppDestination.ClientSelectLocation.route) {
+            ClientLocationsScreen(
+                onNavigateBack = { navController.navigateUp() },
+                onLocationSelected = { location ->
+                    bookingViewModel.selectLocation(location.id)
+                    bookingViewModel.loadLocations()
+                    navController.navigateUp()
+                },
+                viewModel = clientLocationsViewModel
+            )
         }
 
         composable(AppDestination.ClientLocations.route) {
             ClientLocationsScreen(
-                onNavigateBack = { navController.navigateUp() }
+                onNavigateBack = { navController.navigateUp() },
+                onLocationSelected = { location ->
+                    bookingViewModel.selectLocation(location.id)
+                    bookingViewModel.loadLocations()
+                    navController.navigateUp()
+                },
+                viewModel = clientLocationsViewModel
             )
         }
 

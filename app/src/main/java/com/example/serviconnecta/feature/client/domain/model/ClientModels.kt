@@ -1,9 +1,16 @@
 package com.example.serviconnecta.feature.client.domain.model
 
+data class ServiceComment(
+    val id: String,
+    val authorName: String,
+    val rating: Double,
+    val comment: String,
+    val createdAt: String
+)
 data class Category(
     val id: String,
     val name: String,
-    val iconName: String,
+    val iconName: String?,
     val slug: String
 )
 
@@ -16,7 +23,8 @@ data class ServiceItem(
     val imageUrl: String?,
     val rating: Double,
     val reviewCount: Int,
-    val provider: Provider
+    val provider: Provider,
+    val comments: List<ServiceComment> = emptyList()
 )
 
 data class Provider(
@@ -24,7 +32,9 @@ data class Provider(
     val name: String,
     val photo: String?,
     val specialty: String,
-    val rating: Double
+    val rating: Double,
+    val reviewCount: Int = 0,
+    val yearsExperience: Int? = null
 )
 
 data class Booking(
@@ -66,10 +76,12 @@ data class Location(
 data class PaymentMethod(
     val id: String,
     val type: PaymentType,
+    val label: String,
     val last4: String?,
-    val expiryMonth: Int?,
-    val expiryYear: Int?,
-    val cardholderName: String?
+    val isDefault: Boolean,
+    val expiryMonth: Int? = null,
+    val expiryYear: Int? = null,
+    val cardholderName: String? = null
 )
 
 enum class PaymentType {

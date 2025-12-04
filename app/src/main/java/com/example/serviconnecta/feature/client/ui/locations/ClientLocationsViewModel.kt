@@ -2,7 +2,7 @@ package com.example.serviconnecta.feature.client.ui.locations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.serviconnecta.feature.client.data.MockClientRepository
+import com.example.serviconnecta.feature.client.data.ClientServicesRepository
 import com.example.serviconnecta.feature.client.domain.model.Location
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +18,7 @@ data class ClientLocationsUiState(
 )
 
 class ClientLocationsViewModel(
-    private val repository: MockClientRepository = MockClientRepository
+    private val clientServicesRepository: ClientServicesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ClientLocationsUiState())
@@ -28,36 +28,25 @@ class ClientLocationsViewModel(
         loadLocations()
     }
 
-    private fun loadLocations() {
+    fun loadLocations() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-
-            val result = repository.getLocations()
-
-            if (result.isSuccess) {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val locations = clientServicesRepository.getClientLocations()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        locations = result.getOrDefault(emptyList()),
+                        locations = locations,
                         errorMessage = null
                     )
                 }
-            } else {
+            } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al cargar ubicaciones"
+                        errorMessage = e.message ?: "Error al cargar ubicaciones"
                     )
                 }
-            }
-        }
-    }
-
-    fun deleteLocation(locationId: String) {
-        viewModelScope.launch {
-            val result = repository.deleteLocation(locationId)
-            if (result.isSuccess) {
-                loadLocations() // Recargar la lista
             }
         }
     }
@@ -65,17 +54,16 @@ class ClientLocationsViewModel(
     fun addLocation(label: String, address: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-
-            val result = repository.createLocation(label, address)
-
-            if (result.isSuccess) {
+            try {
+                // usamos la versión que mete lat/long dummy
+                clientServicesRepository.createLocation(label, address)
                 _uiState.update { it.copy(showAddDialog = false) }
                 loadLocations()
-            } else {
+            } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Error al agregar ubicación"
+                        errorMessage = e.message ?: "Error al agregar ubicación"
                     )
                 }
             }

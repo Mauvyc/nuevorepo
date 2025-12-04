@@ -228,7 +228,9 @@ object MockClientRepository {
             last4 = null,
             expiryMonth = null,
             expiryYear = null,
-            cardholderName = null
+            cardholderName = null,
+            label = "",
+            isDefault = false,
         ),
         PaymentMethod(
             id = "pm_002",
@@ -236,7 +238,9 @@ object MockClientRepository {
             last4 = null,
             expiryMonth = null,
             expiryYear = null,
-            cardholderName = null
+            cardholderName = null,
+            label = "",
+            isDefault = false,
         ),
         PaymentMethod(
             id = "pm_003",
@@ -244,7 +248,9 @@ object MockClientRepository {
             last4 = null,
             expiryMonth = null,
             expiryYear = null,
-            cardholderName = null
+            cardholderName = null,
+            label = "",
+            isDefault = false,
         ),
         PaymentMethod(
             id = "pm_004",
@@ -252,7 +258,9 @@ object MockClientRepository {
             last4 = null,
             expiryMonth = null,
             expiryYear = null,
-            cardholderName = null
+            cardholderName = null,
+            label = "",
+            isDefault = false,
         ),
         PaymentMethod(
             id = "pm_005",
@@ -260,7 +268,9 @@ object MockClientRepository {
             last4 = "2259",
             expiryMonth = 12,
             expiryYear = 2026,
-            cardholderName = "Ricardo Morales"
+            cardholderName = "Ricardo Morales",
+            label = "",
+            isDefault = false,
         )
     )
 
@@ -499,7 +509,9 @@ object MockClientRepository {
             last4 = cardNumber?.takeLast(4),
             expiryMonth = expiryMonth,
             expiryYear = expiryYear,
-            cardholderName = cardholderName
+            cardholderName = cardholderName,
+            label = "",
+            isDefault = false,
         )
         mockPaymentMethods.add(newPayment)
         return Result.success(newPayment)

@@ -2,41 +2,43 @@ package com.example.serviconnecta.feature.client.ui.services
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.serviconnecta.feature.client.data.MockClientRepository
 import com.example.serviconnecta.feature.client.domain.model.ServiceItem
+import com.example.serviconnecta.feature.client.domain.usecase.GetServicesByCategoryUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class ServicesByCategoryUiState(
     val isLoading: Boolean = false,
+    val categoryName: String = "",
     val services: List<ServiceItem> = emptyList(),
     val error: String? = null
 )
 
-class ServicesByCategoryViewModel : ViewModel() {
-
-    private val repository = MockClientRepository
+class ServicesByCategoryViewModel(
+    private val getServicesByCategoryUseCase: GetServicesByCategoryUseCase
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ServicesByCategoryUiState())
-    val uiState: StateFlow<ServicesByCategoryUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<ServicesByCategoryUiState> = _uiState
 
-    fun loadServices(category: String) {
+    fun loadServices(categoryId: String) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            try {
+                _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
-            val result = repository.getServices(category = category)
+                val (categoryName, services) = getServicesByCategoryUseCase(categoryId)
 
-            if (result.isSuccess) {
-                _uiState.value = _uiState.value.copy(
+                _uiState.value = ServicesByCategoryUiState(
                     isLoading = false,
-                    services = result.getOrNull() ?: emptyList()
+                    categoryName = categoryName,
+                    services = services,
+                    error = null
                 )
-            } else {
+            } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    error = "Error al cargar servicios"
+                    error = e.message ?: "Error al cargar servicios"
                 )
             }
         }

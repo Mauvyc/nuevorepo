@@ -36,8 +36,10 @@ class RequestsViewModel(
 
             repository.getRequests().fold(
                 onSuccess = { requests ->
-                    // Filtrar solo solicitudes pendientes (no mostrar aceptadas ni rechazadas)
-                    val pendingRequests = requests.filter { it.status == com.example.serviconnecta.feature.worker.domain.model.RequestStatus.PENDING }
+                    // El nuevo modelo ServiceRequest NO tiene status, por lo que asumimos
+                    // que todas las peticiones que vienen del repositorio son las que deben mostrarse.
+                    // Si en el futuro hay status, habrá que volver a agregar el filtro.
+                    val pendingRequests = requests // .filter { it.status == RequestStatus.PENDING }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -79,11 +81,12 @@ class RequestsViewModel(
     fun acceptRequest(requestId: String) {
         viewModelScope.launch {
             repository.acceptRequest(requestId).fold(
-                onSuccess = { updatedRequest ->
+                onSuccess = { _ ->
                     // Eliminar la solicitud de la lista de pendientes
+                    // Usamos requestId en lugar de id
                     _uiState.update {
                         it.copy(
-                            requests = it.requests.filter { req -> req.id != requestId },
+                            requests = it.requests.filter { req -> req.requestId != requestId },
                             successMessage = "Solicitud aceptada - Agregada a tu agenda",
                             showDetailDialog = false,
                             selectedRequest = null
@@ -102,11 +105,12 @@ class RequestsViewModel(
     fun rejectRequest(requestId: String) {
         viewModelScope.launch {
             repository.rejectRequest(requestId).fold(
-                onSuccess = { updatedRequest ->
+                onSuccess = { _ ->
                     // Eliminar la solicitud de la lista de pendientes
+                    // Usamos requestId en lugar de id
                     _uiState.update {
                         it.copy(
-                            requests = it.requests.filter { req -> req.id != requestId },
+                            requests = it.requests.filter { req -> req.requestId != requestId },
                             successMessage = "Solicitud rechazada",
                             showDetailDialog = false,
                             selectedRequest = null

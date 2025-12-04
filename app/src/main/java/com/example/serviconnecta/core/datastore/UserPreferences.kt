@@ -63,16 +63,15 @@ class UserPreferences(
     suspend fun updateUserData(
         fullName: String? = null,
         email: String? = null,
-        gender: String? = null,
-        birthDate: String? = null
+        phoneNumber: String? = null
     ) {
         dataStore.edit { prefs ->
             fullName?.let { prefs[fullNameKey] = it }
             email?.let { prefs[emailKey] = it }
-            gender?.let { prefs[genderKey] = it }
-            birthDate?.let { prefs[birthDateKey] = it }
+            phoneNumber?.let { prefs[phoneNumberKey] = it }
         }
     }
+
 
     suspend fun clearUserData() {
         dataStore.edit { prefs ->

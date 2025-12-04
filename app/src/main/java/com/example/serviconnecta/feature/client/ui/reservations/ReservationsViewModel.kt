@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.serviconnecta.feature.client.data.MockClientRepository
 import com.example.serviconnecta.feature.client.domain.model.Booking
+import com.example.serviconnecta.feature.client.domain.usecase.GetClientReservationsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,53 +17,32 @@ data class ReservationsUiState(
 )
 
 class ReservationsViewModel(
-    private val repository: MockClientRepository = MockClientRepository
+    private val getClientReservationsUseCase: GetClientReservationsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReservationsUiState())
     val uiState: StateFlow<ReservationsUiState> = _uiState.asStateFlow()
 
-    init {
-        loadBookings()
-    }
-
     fun loadBookings() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
 
-            val result = repository.getMyBookings()
-
-            if (result.isSuccess) {
+            try {
+                val bookings = getClientReservationsUseCase()
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    bookings = result.getOrNull() ?: emptyList(),
+                    bookings = bookings,
                     error = null
                 )
-            } else {
+            } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    error = "Error al cargar reservas"
+                    error = e.message ?: "Error al cargar reservas"
                 )
             }
         }
     }
 
-    fun refresh() {
-        loadBookings()
-    }
-
-    fun cancelBooking(bookingId: String) {
-        viewModelScope.launch {
-            repository.cancelBooking(bookingId).fold(
-                onSuccess = {
-                    loadBookings() // Reload bookings after cancellation
-                },
-                onFailure = {
-                    _uiState.value = _uiState.value.copy(
-                        error = "Error al cancelar reserva"
-                    )
-                }
-            )
-        }
-    }
+    fun refresh() = loadBookings()
 }
+

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +31,7 @@ fun ScheduleScreen(
                 title = { Text("Mi Agenda") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
                     }
                 },
                 actions = {
@@ -207,8 +208,9 @@ private fun ScheduleCard(request: ServiceRequest) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Actualizado: serviceTitle
                     Text(
-                        request.serviceName,
+                        request.serviceTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -252,8 +254,9 @@ private fun ScheduleCard(request: ServiceRequest) {
                         tint = Color.Gray
                     )
                     Spacer(modifier = Modifier.width(4.dp))
+                    // Actualizado: timeRange
                     Text(
-                        "${request.date} • ${request.time}",
+                        "${request.date} • ${request.timeRange}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.Gray
                     )
@@ -277,6 +280,8 @@ private fun ScheduleCard(request: ServiceRequest) {
                     )
                 }
 
+                // Eliminado bloque de paymentMethod que no existe en el modelo
+                /*
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -293,6 +298,7 @@ private fun ScheduleCard(request: ServiceRequest) {
                         color = Color.Gray
                     )
                 }
+                */
             }
         }
     }

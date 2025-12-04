@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.serviconnecta.core.ui.components.RatingBar
 import com.example.serviconnecta.core.utils.FormatUtils
 import com.example.serviconnecta.feature.worker.domain.model.Service
 
@@ -52,7 +53,7 @@ fun WorkerServicesScreen(
                 NavigationBarItem(
                     selected = true,
                     onClick = { },
-                    icon = { Icon(Icons.Default.List, null) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, null) },
                     label = { Text("Servicios") }
                 )
                 NavigationBarItem(
@@ -106,7 +107,7 @@ fun WorkerServicesScreen(
             }
 
             item {
-                Divider(modifier = Modifier.padding(vertical = 16.dp))
+                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
                 Text("Reservas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
 
@@ -123,14 +124,14 @@ fun WorkerServicesScreen(
                         Icon(Icons.Default.Person, null, modifier = Modifier.size(40.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(request.serviceName, fontWeight = FontWeight.Bold)
+                            Text(request.serviceTitle, fontWeight = FontWeight.Bold)
                             Text(
                                 "${request.clientName} • ${request.location}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.Gray
                             )
                         }
-                        Icon(Icons.Default.ArrowForward, null)
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
                     }
                 }
             }

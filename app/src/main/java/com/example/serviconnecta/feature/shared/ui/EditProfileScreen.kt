@@ -1,5 +1,7 @@
 package com.example.serviconnecta.feature.shared.ui
 
+
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -9,13 +11,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditProfileScreen(
     userPreferences: com.example.serviconnecta.core.datastore.UserPreferences,
+    viewModel: EditProfileViewModel,
     onNavigateBack: () -> Unit
 ) {
     val currentName by userPreferences.fullNameFlow.collectAsState(initial = "")
@@ -26,14 +29,28 @@ fun EditProfileScreen(
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
 
-    // Load current values into editable state
+    // Cargar valores actuales
     LaunchedEffect(currentName, currentEmail, currentPhone) {
         name = currentName ?: ""
         email = currentEmail ?: ""
         phone = currentPhone ?: ""
     }
 
-    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val isLoading = viewModel.isLoading
+    val errorMessage = viewModel.errorMessage
+    val updateSuccess = viewModel.updateSuccess
+
+    // 👇 Efecto que reacciona al éxito
+    LaunchedEffect(updateSuccess) {
+        if (updateSuccess) {
+            Toast
+                .makeText(context, "Perfil actualizado correctamente", Toast.LENGTH_SHORT)
+                .show()
+            viewModel.consumeSuccess()
+            onNavigateBack()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -116,20 +133,31 @@ fun EditProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
                 onClick = {
-                    scope.launch {
-                        userPreferences.updateUserData(
-                            fullName = name.takeIf { it.isNotBlank() },
-                            email = email.takeIf { it.isNotBlank() }
-                        )
-                        onNavigateBack()
-                    }
+                    viewModel.saveProfile(name, email, phone)
                 },
+                enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .padding(end = 8.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
                 Text("Actualizar")
             }
         }

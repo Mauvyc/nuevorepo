@@ -22,6 +22,9 @@ import com.example.serviconnecta.core.ui.components.RatingBar
 import com.example.serviconnecta.core.utils.FormatUtils
 import com.example.serviconnecta.feature.client.domain.model.Provider
 import com.example.serviconnecta.feature.client.domain.model.ServiceItem
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.example.serviconnecta.feature.client.ui.home.ClientHomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,13 +32,12 @@ fun ProviderDetailScreen(
     providerId: String,
     onNavigateBack: () -> Unit,
     onNavigateToServiceDetail: (String) -> Unit,
-    viewModel: ProviderDetailViewModel = viewModel()
+    clientHomeViewModel: ClientHomeViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val homeState by clientHomeViewModel.uiState.collectAsState()
 
-    LaunchedEffect(providerId) {
-        viewModel.loadProvider(providerId)
-    }
+    val provider = homeState.featuredWorkers.firstOrNull { it.id == providerId }
+    val services = homeState.bestServices.filter { it.provider.id == providerId }
 
     Scaffold(
         topBar = {
@@ -72,7 +74,7 @@ fun ProviderDetailScreen(
         }
     ) { padding ->
         when {
-            uiState.isLoading -> {
+            homeState.isLoading -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -82,7 +84,7 @@ fun ProviderDetailScreen(
                     CircularProgressIndicator()
                 }
             }
-            uiState.error != null -> {
+            provider == null -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -92,14 +94,14 @@ fun ProviderDetailScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Error, null, tint = Color.Gray, modifier = Modifier.size(48.dp))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(uiState.error ?: "Error desconocido", color = Color.Gray)
+                        Text("No se pudo cargar la información del trabajador", color = Color.Gray)
                     }
                 }
             }
-            uiState.provider != null -> {
+            else -> {
                 ProviderDetailContent(
-                    provider = uiState.provider!!,
-                    services = uiState.services,
+                    provider = provider,
+                    services = services,
                     onServiceClick = onNavigateToServiceDetail,
                     modifier = Modifier.padding(padding)
                 )
@@ -141,14 +143,23 @@ private fun ProviderDetailContent(
                             .clip(CircleShape)
                             .background(Color.LightGray)
                     ) {
-                        Icon(
-                            Icons.Default.Person,
-                            null,
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(60.dp),
-                            tint = Color.White
-                        )
+                        if (provider.photo != null) {
+                            AsyncImage(
+                                model = provider.photo,
+                                contentDescription = "Foto de ${provider.name}",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(60.dp),
+                                tint = Color.White
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -188,20 +199,28 @@ private fun ProviderDetailContent(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+
+                    val yearsText = provider.yearsExperience ?: 5
+
                     Text(
-                        "Profesional con más de 5 años de experiencia en ${provider.specialty.lowercase()}. " +
-                        "Comprometido con la calidad y la satisfacción del cliente. Trabajo garantizado.",
+                        "Profesional con más de $yearsText años de experiencia en ${provider.specialty.lowercase()}. " +
+                                "Comprometido con la calidad y la satisfacción del cliente. Trabajo garantizado.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.Gray
                     )
+
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     InfoRow(Icons.Default.CheckCircle, "Verificado")
                     Spacer(modifier = Modifier.height(8.dp))
-                    InfoRow(Icons.Default.Star, "${(provider.rating * 25).toInt()}+ Reseñas")
+
+                    // 👇 Usamos reviewCount real
+                    InfoRow(Icons.Default.Star, "${provider.reviewCount} Reseñas")
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    InfoRow(Icons.Default.Build, "${services.size} Servicios Activos")
+                    InfoRow(Icons.Default.Build, "${services.size} Servicios activos")
+
                 }
             }
         }

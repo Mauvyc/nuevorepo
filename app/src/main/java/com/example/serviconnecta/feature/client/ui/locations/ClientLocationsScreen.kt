@@ -1,5 +1,6 @@
 package com.example.serviconnecta.feature.client.ui.locations
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,9 +20,14 @@ import com.example.serviconnecta.feature.client.domain.model.Location
 @Composable
 fun ClientLocationsScreen(
     onNavigateBack: () -> Unit,
-    viewModel: ClientLocationsViewModel = viewModel()
+    onLocationSelected: ((Location) -> Unit)? = null,
+    viewModel: ClientLocationsViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
 
     Scaffold(
         topBar = {
@@ -107,7 +113,10 @@ fun ClientLocationsScreen(
                     ) {
                         item {
                             Text(
-                                "Selecciona tu ubicación de servicio",
+                                if (onLocationSelected == null)
+                                    "Selecciona tu ubicación de servicio"
+                                else
+                                    "Elige una ubicación para tu reserva",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -117,19 +126,17 @@ fun ClientLocationsScreen(
                         items(uiState.locations) { location ->
                             LocationCard(
                                 location = location,
-                                onDelete = {
-                                    if (uiState.locations.size > 1 && !location.isDefault) {
-                                        viewModel.deleteLocation(location.id)
-                                    }
+                                onClick = {
+                                    onLocationSelected?.invoke(location)
                                 }
                             )
                         }
+
                     }
                 }
             }
         }
 
-        // Dialog para agregar ubicación
         if (uiState.showAddDialog) {
             AddLocationDialog(
                 onDismiss = { viewModel.hideAddDialog() },
@@ -144,10 +151,12 @@ fun ClientLocationsScreen(
 @Composable
 private fun LocationCard(
     location: Location,
-    onDelete: () -> Unit
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }   // 👈 aquí seleccionamos la ubicación
     ) {
         Row(
             modifier = Modifier
@@ -161,7 +170,9 @@ private fun LocationCard(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp)
             )
+
             Spacer(modifier = Modifier.width(12.dp))
+
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -190,15 +201,6 @@ private fun LocationCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Gray
                 )
-            }
-            if (!location.isDefault) {
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = "Eliminar",
-                        tint = Color.Gray
-                    )
-                }
             }
         }
     }

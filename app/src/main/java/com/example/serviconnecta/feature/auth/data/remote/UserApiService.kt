@@ -24,4 +24,9 @@ interface UserApiService {
     suspend fun updatePersonalInfo(
         @Body body: UpdatePersonalInfoRequestDto
     ): StandardResponse<PersonalInfoResponseDto>
+
+    @PATCH("users/me")
+    suspend fun updateUserProfile(
+        @Body request: UpdateUserProfileRequestDto
+    ): StandardResponse<UpdateUserProfileResponseDto>
 }

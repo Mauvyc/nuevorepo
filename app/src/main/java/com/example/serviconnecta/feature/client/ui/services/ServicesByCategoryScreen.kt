@@ -29,26 +29,18 @@ fun ServicesByCategoryScreen(
     category: String,
     onNavigateBack: () -> Unit,
     onNavigateToServiceDetail: (String) -> Unit,
-    viewModel: ServicesByCategoryViewModel = viewModel()
+    viewModel: ServicesByCategoryViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    // Load services for this category
     LaunchedEffect(category) {
         viewModel.loadServices(category)
-    }
-
-    val categoryName = when (category.lowercase()) {
-        "gasfiteria" -> "Gasfitería"
-        "electricidad" -> "Electricidad"
-        "albanileria" -> "Albañilería"
-        else -> category.replaceFirstChar { it.uppercase() }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(categoryName) },
+                title = { Text(uiState.categoryName.ifBlank { "Servicios" }) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, "Volver")

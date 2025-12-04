@@ -13,5 +13,4 @@ sealed class AuthDestination(val route: String) {
     data object IdentityCapture : AuthDestination("auth/identity/capture")
     data object IdentitySuccess : AuthDestination("auth/identity/success")
     data object IdentityOverview : AuthDestination("auth/identity/overview")
-    data object MainHome : AuthDestination("main/home")
 }

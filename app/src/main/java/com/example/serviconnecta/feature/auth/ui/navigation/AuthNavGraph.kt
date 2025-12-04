@@ -22,29 +22,35 @@ import com.example.serviconnecta.feature.auth.ui.register.RegisterDataInfoScreen
 import com.example.serviconnecta.feature.auth.ui.register.RegisterPhoneScreen
 import com.example.serviconnecta.feature.auth.ui.register.RegistrationViewModel
 import com.example.serviconnecta.feature.auth.ui.register.VerifyPhoneCodeScreen
-import com.example.serviconnecta.feature.main.ui.home.MainHomeScreen
 
 @Composable
 fun AuthNavGraph(
     navController: NavHostController,
     loginViewModel: LoginViewModel,
     registrationViewModel: RegistrationViewModel,
-    identityVerificationViewModel: IdentityVerificationViewModel
+    identityVerificationViewModel: IdentityVerificationViewModel,
+    onLoginSuccess: (String) -> Unit
 ) {
     NavHost(
         navController = navController,
         startDestination = AuthDestination.Login.route
     ) {
         composable(AuthDestination.Login.route) {
+
+            // Observamos el estado del login
+            val loginUiState by loginViewModel.uiState.collectAsState()
+
+            // Cuando haya loginSuccess y accountType, avisamos a MainNavGraph
+            LaunchedEffect(loginUiState.loginSuccess, loginUiState.accountType) {
+                val accountType = loginUiState.accountType
+                if (loginUiState.loginSuccess && accountType != null) {
+                    onLoginSuccess(accountType)
+                }
+            }
+
             LoginScreen(
                 viewModel = loginViewModel,
                 onLoginSuccess = {
-                    navController.navigate(AuthDestination.MainHome.route) {
-                        // limpiamos el back stack para que no regrese al login con back
-                        popUpTo(AuthDestination.Login.route) {
-                            inclusive = true
-                        }
-                    }
                 },
                 onRegisterClick = {
                     navController.navigate(AuthDestination.RegisterAccountType.route)
@@ -220,10 +226,6 @@ fun AuthNavGraph(
                     }
                 }
             )
-        }
-
-        composable(AuthDestination.MainHome.route) {
-            MainHomeScreen()
         }
     }
 }

@@ -2,14 +2,6 @@ package com.example.serviconnecta.feature.navigation
 
 sealed class AppDestination(val route: String) {
 
-    // Auth destinations (existing)
-    data object Login : AppDestination("auth/login")
-    data object RegisterAccountType : AppDestination("auth/register/account-type")
-    data object RegisterPhone : AppDestination("auth/register/phone")
-    data object IdentityOverview : AppDestination("auth/identity/overview")
-    data object IdentityCapture : AppDestination("auth/identity/capture")
-    data object IdentitySuccess : AppDestination("auth/identity/success")
-
     // Worker destinations
     data object WorkerHome : AppDestination("worker/home")
     data object WorkerServices : AppDestination("worker/services")
@@ -49,12 +41,14 @@ sealed class AppDestination(val route: String) {
     data object ClientSelectDateTime : AppDestination("client/booking/datetime/{serviceId}") {
         fun createRoute(serviceId: String) = "client/booking/datetime/$serviceId"
     }
-    data object ClientPaymentMethod : AppDestination("client/booking/payment/{serviceId}/{date}/{time}/{locationId}") {
-        fun createRoute(serviceId: String, date: String, time: String, locationId: String) =
-            "client/booking/payment/$serviceId/$date/$time/$locationId"
+    data object ClientPaymentMethod : AppDestination("client/booking/payment/{serviceId}/{date}/{timeRange}/{locationId}") {
+        fun createRoute(serviceId: String, date: String, timeRange: String, locationId: String) =
+            "client/booking/payment/$serviceId/$date/$timeRange/$locationId"
     }
     data object ClientLocations : AppDestination("client/locations")
     data object ClientAddLocation : AppDestination("client/add-location")
+    data object ClientSelectLocation : AppDestination("client/select-location")
+
     data object ClientReservations : AppDestination("client/reservations")
     data object ClientWriteReview : AppDestination("client/review/{bookingId}") {
         fun createRoute(bookingId: String) = "client/review/$bookingId"

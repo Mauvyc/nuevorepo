@@ -25,4 +25,9 @@ interface AuthApiService {
     suspend fun confirmPhoneVerification(
         @Body body: VerifyPhoneConfirmDto
     ): StandardResponse<VerifyPhoneConfirmResponseDto>
+
+    @POST("auth/change-password")
+    suspend fun changePassword(
+        @Body body: ChangePasswordRequestDto
+    ): StandardResponse<ChangePasswordResponseDto>
 }

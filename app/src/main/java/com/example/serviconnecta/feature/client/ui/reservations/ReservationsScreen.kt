@@ -26,9 +26,13 @@ fun MyReservationsScreen(
     onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToReview: (String) -> Unit,
-    viewModel: ReservationsViewModel = viewModel()
+    viewModel: ReservationsViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadBookings()
+    }
 
     Scaffold(
         topBar = {

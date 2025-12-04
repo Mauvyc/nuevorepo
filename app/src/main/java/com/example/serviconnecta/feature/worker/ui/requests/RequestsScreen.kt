@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,7 +35,7 @@ fun RequestsScreen(
                 title = { Text("Solicitudes") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
                     }
                 }
             )
@@ -48,7 +51,7 @@ fun RequestsScreen(
                 NavigationBarItem(
                     selected = true,
                     onClick = { },
-                    icon = { Icon(Icons.Default.List, null) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, null) },
                     label = { Text("Solicitudes") }
                 )
                 NavigationBarItem(
@@ -81,7 +84,7 @@ fun RequestsScreen(
                             modifier = Modifier.padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(Icons.Default.List, null, modifier = Modifier.size(64.dp), tint = Color.Gray)
+                            Icon(Icons.AutoMirrored.Filled.List, null, modifier = Modifier.size(64.dp), tint = Color.Gray)
                             Spacer(modifier = Modifier.height(16.dp))
                             Text("No tienes solicitudes", style = MaterialTheme.typography.bodyLarge)
                         }
@@ -95,8 +98,8 @@ fun RequestsScreen(
         RequestDetailDialog(
             request = uiState.selectedRequest!!,
             onDismiss = viewModel::hideRequestDetail,
-            onAccept = { viewModel.acceptRequest(uiState.selectedRequest!!.id) },
-            onReject = { viewModel.rejectRequest(uiState.selectedRequest!!.id) }
+            onAccept = { viewModel.acceptRequest(uiState.selectedRequest!!.requestId) },
+            onReject = { viewModel.rejectRequest(uiState.selectedRequest!!.requestId) }
         )
     }
 
@@ -128,14 +131,15 @@ private fun RequestCard(
             Icon(Icons.Default.Person, null, modifier = Modifier.size(40.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(request.serviceName, fontWeight = FontWeight.Bold)
+                // Actualizado: serviceTitle en lugar de serviceName
+                Text(request.serviceTitle, fontWeight = FontWeight.Bold)
                 Text(
                     "${request.clientName} • ${request.location}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray
                 )
             }
-            Icon(Icons.Default.ArrowForward, null)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
         }
     }
 }
@@ -154,7 +158,7 @@ private fun RequestDetailDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Divider(
+                    HorizontalDivider(
                         modifier = Modifier
                             .width(40.dp)
                             .padding(bottom = 16.dp),
@@ -172,9 +176,14 @@ private fun RequestDetailDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 InfoRow("Fecha:", request.date)
-                InfoRow("Horario:", request.time)
+                // Actualizado: timeRange en lugar de time
+                InfoRow("Horario:", request.timeRange)
                 InfoRow("Ubicación:", request.location)
-                InfoRow("Método de pago:", request.paymentMethod)
+                
+                // El nuevo modelo ServiceRequest NO tiene paymentMethod, así que lo eliminamos o ponemos algo por defecto
+                // InfoRow("Método de pago:", request.paymentMethod) 
+                // Para evitar romper la UI, simplemente no mostramos esa fila o ponemos texto fijo si es necesario.
+                // La quitaré del diálogo ya que no existe en el modelo.
 
                 Spacer(modifier = Modifier.height(24.dp))
 

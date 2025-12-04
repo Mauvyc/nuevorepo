@@ -1,7 +1,10 @@
 package com.example.serviconnecta.feature.auth.data
 
 import com.example.serviconnecta.core.datastore.AuthPreferences
+import com.example.serviconnecta.core.network.StandardResponse
 import com.example.serviconnecta.feature.auth.data.remote.AuthApiService
+import com.example.serviconnecta.feature.auth.data.remote.ChangePasswordRequestDto
+import com.example.serviconnecta.feature.auth.data.remote.ChangePasswordResponseDto
 import com.example.serviconnecta.feature.auth.data.remote.LoginRequestDto
 import com.example.serviconnecta.feature.auth.data.remote.RegisterRequestDto
 import com.example.serviconnecta.feature.auth.data.remote.VerifyPhoneConfirmDto
@@ -141,6 +144,25 @@ class AuthRepositoryImpl(
         )
         if (!response.success) {
             throw IllegalStateException(response.message)
+        }
+    }
+
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String
+    ) {
+        val request = ChangePasswordRequestDto(
+            current_password = currentPassword,
+            new_password = newPassword
+        )
+
+        val response: StandardResponse<ChangePasswordResponseDto> =
+            api.changePassword(request)
+
+        if (!response.success) {
+            throw IllegalStateException(
+                response.message.ifBlank { "No se pudo actualizar la contraseña" }
+            )
         }
     }
 }
